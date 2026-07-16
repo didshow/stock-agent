@@ -1,0 +1,17 @@
+{
+  "name": "stock-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm --filter @stock/agent dev",
+    "build": "pnpm --filter @stock/agent build",
+    "test": "pnpm --filter @stock/agent test",
+    "lint": "pnpm --filter @stock/agent lint",
+    "test:all": "pnpm -r test",
+    "lint:all": "pnpm -r lint",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "husky": "^9.1.7"
+  }
+}
