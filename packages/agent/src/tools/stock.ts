@@ -1,15 +1,8 @@
 import { tool } from "@langchain/core/tools";
 import { z } from "zod";
-import yahooFinance from "yahoo-finance2";
-
-const stockMap: Record<string, string> = {
-  比亚迪: "002594.SZ",
-  腾讯: "0700.HK",
-  阿里巴巴: "BABA",
-  苹果: "AAPL",
-  特斯拉: "TSLA",
-  英伟达: "NVDA",
-};
+import yahooFinance from "../lib/yahooFinance";
+import { stockMap } from "./stockMap";
+import { t } from "../i18n";
 
 export const getStockPrice = tool(
   async ({ symbol }): Promise<string> => {
@@ -27,27 +20,24 @@ export const getStockPrice = tool(
       const name = quote.longName ?? quote.shortName ?? ticker;
 
       return `
-股票：${name} (${ticker})
-当前价格：${price} ${quote.currency}
-涨跌额：${Number(change) > 0 ? "+" : ""}${change}
-涨跌幅：${Number(changePercent) > 0 ? "+" : ""}${changePercent}%
-今日最高：${high}
-今日最低：${low}
-成交量：${volume}
+${t.stockLabel}：${name} (${ticker})
+${t.priceLabel}：${price} ${quote.currency}
+${t.changeLabel}：${Number(change) > 0 ? "+" : ""}${change}
+${t.changePctLabel}：${Number(changePercent) > 0 ? "+" : ""}${changePercent}%
+${t.highLabel}：${high}
+${t.lowLabel}：${low}
+${t.volumeLabel}：${volume}
       `.trim();
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      return `获取股票数据失败：${message}。请检查股票代码是否正确。`;
+      return `${t.stockError}：${message}。请检查股票代码是否正确。`;
     }
   },
   {
     name: "get_stock_price",
-    description:
-      "获取股票的实时价格和基本行情数据。支持输入股票代码（如 AAPL、002594.SZ）或中文名（如比亚迪、腾讯）",
+    description: t.toolDesc.stockPrice,
     schema: z.object({
-      symbol: z
-        .string()
-        .describe("股票代码或中文名，例如：AAPL、002594.SZ、比亚迪、腾讯"),
+      symbol: z.string().describe(t.toolDesc.stockPriceSymbol),
     }),
   }
 );

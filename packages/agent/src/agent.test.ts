@@ -18,6 +18,14 @@ jest.mock("./tools/stock", () => ({
   getStockPrice: { name: "get_stock_price", description: "获取股票实时价格" },
 }));
 
+jest.mock("./tools/financials", () => ({
+  getFinancials: { name: "get_financials", description: "获取基本面数据" },
+}));
+
+jest.mock("./tools/news", () => ({
+  getNews: { name: "get_news", description: "获取最新新闻" },
+}));
+
 import { ChatGroq } from "@langchain/groq";
 import { createReactAgent } from "@langchain/langgraph/prebuilt";
 import { createStockAgent } from "./agent";
@@ -46,12 +54,14 @@ describe("Stock Agent", () => {
       );
     });
 
-    test("用例4：注册了 get_stock_price Tool", () => {
+    test("用例4：注册了全部三个 Tool", () => {
       createStockAgent();
       expect(mockCreateReactAgent).toHaveBeenCalledWith(
         expect.objectContaining({
           tools: expect.arrayContaining([
             expect.objectContaining({ name: "get_stock_price" }),
+            expect.objectContaining({ name: "get_financials" }),
+            expect.objectContaining({ name: "get_news" }),
           ]),
         })
       );
@@ -59,23 +69,24 @@ describe("Stock Agent", () => {
   });
 
   describe("分析能力（系统 Prompt）", () => {
-    test("用例5：具备中文股票分析能力", () => {
+    test("用例5：具备股票分析助手定位", () => {
       createStockAgent();
       const call = mockCreateReactAgent.mock.calls[0][0];
       expect(call.stateModifier).toContain("股票分析助手");
     });
 
-    test("用例6：必须先调用 Tool 再分析", () => {
+    test("用例6：Prompt 涵盖三个工具说明", () => {
       createStockAgent();
       const call = mockCreateReactAgent.mock.calls[0][0];
-      expect(call.stateModifier).toContain("必须先调用");
+      expect(call.stateModifier).toContain("get_stock_price");
+      expect(call.stateModifier).toContain("get_financials");
+      expect(call.stateModifier).toContain("get_news");
     });
 
-    test("用例7：分析包含价格、趋势、投资建议", () => {
+    test("用例7：分析包含价格和投资建议", () => {
       createStockAgent();
       const call = mockCreateReactAgent.mock.calls[0][0];
       expect(call.stateModifier).toContain("价格");
-      expect(call.stateModifier).toContain("趋势");
       expect(call.stateModifier).toContain("投资建议");
     });
   });

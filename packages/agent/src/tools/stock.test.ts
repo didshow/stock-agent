@@ -2,7 +2,7 @@
  * stock.ts 用例文档
  */
 
-import yahooFinance from "yahoo-finance2";
+import yahooFinance from "../lib/yahooFinance";
 import { getStockPrice } from "./stock";
 
 const fakeQuote = {

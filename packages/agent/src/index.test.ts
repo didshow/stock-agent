@@ -3,56 +3,86 @@
  */
 
 const mockInvoke = jest.fn();
+const mockClose = jest.fn();
+const mockQuestion = jest.fn();
 
 jest.mock("./agent", () => ({
   createStockAgent: jest.fn().mockReturnValue({ invoke: mockInvoke }),
 }));
 
-jest.mock("dotenv/config", () => ({}));
+jest.mock("readline", () => ({
+  createInterface: jest.fn().mockReturnValue({
+    question: mockQuestion,
+    close: mockClose,
+  }),
+}));
 
 import { main } from "./index";
 
-describe("index.ts 入口", () => {
+describe("index.ts 入口（交互模式）", () => {
   let consoleSpy: jest.SpyInstance;
+  let errorSpy: jest.SpyInstance;
 
   beforeEach(() => {
     consoleSpy = jest.spyOn(console, "log").mockImplementation(() => {});
+    errorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
     mockInvoke.mockResolvedValue({
-      messages: [
-        { role: "assistant", content: "比亚迪当前股价为 25.6 HKD，今日上涨 3.2%" },
-      ],
+      messages: [{ role: "assistant", content: "比亚迪当前股价为 25.6 HKD" }],
     });
   });
 
   afterEach(() => {
     consoleSpy.mockRestore();
+    errorSpy.mockRestore();
     jest.clearAllMocks();
   });
 
-  test("用例1：启动时分析「比亚迪」和「特斯拉」两只股票", async () => {
-    await main();
-    const calls = mockInvoke.mock.calls.map(
-      (c: [{ messages: Array<{ content: string }> }]) => c[0].messages[0].content
-    );
-    expect(calls).toContain("帮我分析一下比亚迪的股票");
-    expect(calls).toContain("特斯拉现在值得买入吗？");
-  });
-
-  test("用例2：每次查询前打印分隔线和问题", async () => {
+  test("用例1：启动时打印欢迎信息", async () => {
+    mockQuestion.mockImplementationOnce((_: string, cb: (s: string) => void) => cb("exit"));
     await main();
     const output = consoleSpy.mock.calls.map((c: unknown[]) => c[0]).join("\n");
-    expect(output).toContain("比亚迪");
-    expect(output).toContain("特斯拉");
+    expect(output).toMatch(/Agent|启动/);
   });
 
-  test("用例3：打印 Agent 最终回复内容", async () => {
+  test("用例2：输入 exit 时关闭并打印再见", async () => {
+    mockQuestion.mockImplementationOnce((_: string, cb: (s: string) => void) => cb("exit"));
     await main();
+    expect(mockClose).toHaveBeenCalled();
+    const output = consoleSpy.mock.calls.map((c: unknown[]) => c[0]).join("\n");
+    expect(output).toMatch(/再见|Goodbye/);
+  });
+
+  test("用例3：正常输入触发 agent.invoke 并打印回复", async () => {
+    mockQuestion
+      .mockImplementationOnce((_: string, cb: (s: string) => void) => cb("分析比亚迪"))
+      .mockImplementationOnce((_: string, cb: (s: string) => void) => cb("exit"));
+    await main();
+    expect(mockInvoke).toHaveBeenCalledWith(
+      expect.objectContaining({
+        messages: expect.arrayContaining([
+          expect.objectContaining({ content: "分析比亚迪" }),
+        ]),
+      })
+    );
     const output = consoleSpy.mock.calls.map((c: unknown[]) => c[0]).join("\n");
     expect(output).toContain("比亚迪当前股价为 25.6 HKD");
   });
 
-  test("用例4：Agent 出错时，main() 抛出错误", async () => {
-    mockInvoke.mockRejectedValue(new Error("API limit exceeded"));
-    await expect(main()).rejects.toThrow("API limit exceeded");
+  test("用例4：空输入跳过，不调用 agent", async () => {
+    mockQuestion
+      .mockImplementationOnce((_: string, cb: (s: string) => void) => cb(""))
+      .mockImplementationOnce((_: string, cb: (s: string) => void) => cb("exit"));
+    await main();
+    expect(mockInvoke).not.toHaveBeenCalled();
+  });
+
+  test("用例5：agent 出错时打印错误信息，不崩溃", async () => {
+    mockInvoke.mockRejectedValueOnce(new Error("API limit exceeded"));
+    mockQuestion
+      .mockImplementationOnce((_: string, cb: (s: string) => void) => cb("分析苹果"))
+      .mockImplementationOnce((_: string, cb: (s: string) => void) => cb("exit"));
+    await main();
+    const errOutput = errorSpy.mock.calls.map((c: unknown[]) => c[0]).join("\n");
+    expect(errOutput).toContain("API limit exceeded");
   });
 });
