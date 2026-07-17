@@ -14,7 +14,7 @@ export const getFinancials = tool(
 
     try {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const summary = await withRetry(() => (yahooFinance.quoteSummary as any)(ticker, {
+      const summary: any = await withRetry(() => (yahooFinance.quoteSummary as any)(ticker, {
         modules: ["summaryDetail", "defaultKeyStatistics", "financialData"],
       }), { label: `get_financials(${ticker})` });
 

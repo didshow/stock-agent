@@ -14,7 +14,7 @@ export const getNews = tool(
 
     try {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const results = await withRetry(() => (yahooFinance.search as any)(ticker, { newsCount: 5 }), {
+      const results: any = await withRetry(() => (yahooFinance.search as any)(ticker, { newsCount: 5 }), {
         label: `get_news(${ticker})`,
       });
       // eslint-disable-next-line @typescript-eslint/no-explicit-any

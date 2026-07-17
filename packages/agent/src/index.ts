@@ -21,7 +21,8 @@ export async function main(): Promise<void> {
   console.log(`\n${t.startup}\n`);
 
   const ask = (): void => {
-    rl.question(`${t.promptLabel}：`, async (input) => {
+    try {
+      rl.question(`${t.promptLabel}：`, async (input) => {
       const query = input.trim();
 
       if (!query) {
@@ -52,6 +53,9 @@ export async function main(): Promise<void> {
 
       ask();
     });
+    } catch (err: unknown) {
+      if ((err as NodeJS.ErrnoException).code !== "ERR_USE_AFTER_CLOSE") throw err;
+    }
   };
 
   ask();

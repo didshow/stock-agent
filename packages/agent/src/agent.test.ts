@@ -69,10 +69,10 @@ describe("Stock Agent", () => {
   });
 
   describe("分析能力（系统 Prompt）", () => {
-    test("用例5：具备股票分析助手定位", () => {
+    test("用例5：具备专业股票分析师定位", () => {
       createStockAgent();
       const call = mockCreateReactAgent.mock.calls[0][0];
-      expect(call.stateModifier).toContain("股票分析助手");
+      expect(call.stateModifier).toContain("股票分析师");
     });
 
     test("用例6：Prompt 涵盖三个工具说明", () => {
