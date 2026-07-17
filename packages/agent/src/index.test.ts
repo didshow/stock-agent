@@ -62,7 +62,8 @@ describe("index.ts 入口（交互模式）", () => {
         messages: expect.arrayContaining([
           expect.objectContaining({ content: "分析比亚迪" }),
         ]),
-      })
+      }),
+      expect.objectContaining({ configurable: expect.objectContaining({ thread_id: expect.any(String) }) })
     );
     const output = consoleSpy.mock.calls.map((c: unknown[]) => c[0]).join("\n");
     expect(output).toContain("比亚迪当前股价为 25.6 HKD");

@@ -3,15 +3,22 @@ import { z } from "zod";
 import yahooFinance from "../lib/yahooFinance";
 import { stockMap } from "./stockMap";
 import { t } from "../i18n";
+import { logger } from "../lib/logger";
+import { withRetry } from "../lib/retry";
 
 export const getFinancials = tool(
   async ({ symbol }): Promise<string> => {
+    const ticker = stockMap[symbol] ?? symbol;
+    logger.info("tool:get_financials", { symbol, ticker });
+    const start = Date.now();
+
     try {
-      const ticker = stockMap[symbol] ?? symbol;
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const summary = await (yahooFinance.quoteSummary as any)(ticker, {
+      const summary = await withRetry(() => (yahooFinance.quoteSummary as any)(ticker, {
         modules: ["summaryDetail", "defaultKeyStatistics", "financialData"],
-      });
+      }), { label: `get_financials(${ticker})` });
+
+      logger.debug("tool:get_financials done", { ticker, durationMs: Date.now() - start });
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const d: any = summary.summaryDetail ?? {};
@@ -42,6 +49,7 @@ ${t.recommendation}：${f.recommendationKey ?? "N/A"}
       `.trim();
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
+      logger.error("tool:get_financials failed", { ticker, message });
       return `${t.financialsError}：${message}`;
     }
   },

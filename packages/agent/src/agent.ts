@@ -1,5 +1,6 @@
 import { ChatGroq } from "@langchain/groq";
 import { createReactAgent } from "@langchain/langgraph/prebuilt";
+import { MemorySaver } from "@langchain/langgraph";
 import { getStockPrice } from "./tools/stock";
 import { getFinancials } from "./tools/financials";
 import { getNews } from "./tools/news";
@@ -15,5 +16,6 @@ export function createStockAgent() {
     llm: model,
     tools: [getStockPrice, getFinancials, getNews],
     stateModifier: t.systemPrompt,
+    checkpointSaver: new MemorySaver(),
   });
 }
